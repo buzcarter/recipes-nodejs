@@ -6,7 +6,7 @@
  * (`file://`), where browsers block module scripts.
  */
 (() => {
-  /* eslint-disable key-spacing */
+  /* eslint-disable @stylistic/key-spacing */
   const Styles = Object.freeze({
     ACTIVATED: 'activated',
     COMPLETE:  'complete',
@@ -17,34 +17,44 @@
     HIGHLIGHTABLE:    '.js-highlighter',
     STEPS_SECTION:    '#section-steps',
   };
-  /* eslint-enable key-spacing */
+  /* eslint-enable @stylistic/key-spacing */
 
   /** How long to wait for a second tap before treating a tap as a single one. */
   const DBL_CLICK_SPEED = 460;
 
   /** Pending single-tap actions, per item, so quick taps on different items don't collide. */
+  /** @type {Map<HTMLLIElement, ReturnType<typeof setTimeout>>} */
   const pendingClicks = new Map();
 
+  /** @param {HTMLLIElement} li */
   function cancelPendingClick(li) {
     clearTimeout(pendingClicks.get(li));
     pendingClicks.delete(li);
   }
 
-  /** Highlights `li` (only one per section), or un-highlights it if it already was. */
+  /**
+   * Highlights `li` (only one per section), or un-highlights it if it already was.
+   * @param {HTMLLIElement} li
+   */
   function toggleHighlight(li) {
     const { HIGHLIGHT } = Styles;
     if (!li.classList.contains(HIGHLIGHT)) {
       li.closest(Selectors.HIGHLIGHTABLE)
-        .querySelector(`.${HIGHLIGHT}`)?.classList.remove(HIGHLIGHT);
+        ?.querySelector(`.${HIGHLIGHT}`)?.classList.remove(HIGHLIGHT);
     }
     li.classList.toggle(HIGHLIGHT);
   }
 
+  /** @param {EventTarget | null} target */
   const isTyping = (target) => target instanceof HTMLElement
     && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
+  /** @type {Readonly<Record<string, number>>} how far each key moves the highlight */
+  const StepKeys = Object.freeze({ ArrowLeft: -1, ArrowRight: 1 });
+
+  /** @param {KeyboardEvent} e */
   function onKeyDown(e) {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    const step = StepKeys[e.key];
     if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || isTyping(e.target)) {
       return;
     }
@@ -63,8 +73,16 @@
     next.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
+  /**
+   * The list item an event happened in, if any.
+   * @param {Event} e
+   * @returns {HTMLLIElement | null}
+   */
+  const getItem = (e) => (e.target instanceof Element ? e.target.closest('li') : null);
+
+  /** @param {MouseEvent} e */
   function onClick(e) {
-    const li = e.target.closest('li');
+    const li = getItem(e);
     if (!li) {
       return;
     }
@@ -83,18 +101,22 @@
     }, DBL_CLICK_SPEED));
   }
 
-  /** Clears a text selection made inside `li` (double-clicking selects a word). */
+  /**
+   * Clears a text selection made inside `li` (double-clicking selects a word).
+   * @param {HTMLLIElement} li
+   */
   function clearSelectionIn(li) {
     const selection = window.getSelection();
     const node = selection?.anchorNode;
     const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
-    if (element && li.contains(element)) {
+    if (selection && element && li.contains(element)) {
       selection.removeAllRanges();
     }
   }
 
+  /** @param {MouseEvent} e */
   function onDoubleClick(e) {
-    const li = e.target.closest('li');
+    const li = getItem(e);
     if (!li) {
       return;
     }
@@ -107,7 +129,7 @@
   }
 
   function init() {
-    document.querySelectorAll(Selectors.HIGHLIGHTABLE)
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(Selectors.HIGHLIGHTABLE))
       .forEach((item) => {
         // click an item to highlight it
         item.addEventListener('click', onClick);

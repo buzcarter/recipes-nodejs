@@ -1,6 +1,7 @@
 import { KeyNames, updateKey } from './preferences.js';
+import { getElement, getElements } from './dom.js';
 
-/* eslint-disable key-spacing */
+/* eslint-disable @stylistic/key-spacing */
 const Styles = {
   HIDDEN: 'recipe-list__item--hidden',
 };
@@ -10,7 +11,7 @@ const Selectors = {
   SEARCH:       '#filter-field',
   CLEAR_BTN:    '#clear-filter-btn',
 };
-/* eslint-enable key-spacing */
+/* eslint-enable @stylistic/key-spacing */
 
 /**
  * Normalizes text for matching: lower-case, accents removed ("jalapeño" → "jalapeno"), and
@@ -39,11 +40,9 @@ export function isMatch(searchText, filterText) {
     .every((word) => searchText.includes(word));
 }
 
-/** @returns {NodeListOf<HTMLElement>} */
-const getItems = () => document.querySelectorAll(Selectors.RECIPE_ITEMS);
+const getItems = () => getElements(Selectors.RECIPE_ITEMS);
 
-/** @returns {HTMLInputElement} */
-const getInput = () => document.querySelector(Selectors.SEARCH);
+const getInput = () => getElement(Selectors.SEARCH, HTMLInputElement);
 
 /** @param {string} filterText */
 function filter(filterText) {
@@ -87,5 +86,5 @@ export function init(initialValue = '') {
     }
   });
 
-  document.querySelector(Selectors.CLEAR_BTN).addEventListener('click', clearInput);
+  getElement(Selectors.CLEAR_BTN, HTMLButtonElement).addEventListener('click', clearInput);
 }
