@@ -1,6 +1,6 @@
 {
   "name": "recipes-nodejs",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "description": "NodeJS recipe publisher, converts markdown/text recipe files into well formatted HTML.",
   "main": "build.js",
   "type": "module",
