@@ -20,7 +20,7 @@ md.core.ruler.push('ellipsis', ({ tokens }) => {
     });
 });
 
-/* eslint-disable key-spacing */
+/* eslint-disable @stylistic/key-spacing */
 const RegExes = Object.freeze({
   /** "• " bullets, treated the same as "* " */
   BULLET:           /^([ \t]*)•[ \t]+/gm,
@@ -34,7 +34,7 @@ const RegExes = Object.freeze({
   /** `<!-- recipe-style: foo -->`, `<!-- recipe-body-class: foo -->`, … */
   CUSTOMIZATIONS:   /^\s*<!--\s+recipe[- ](style|theme|body-class)\s*[:=]\s*([\w-]+)\s+-->\s*$/,
 });
-/* eslint-enable key-spacing */
+/* eslint-enable @stylistic/key-spacing */
 
 /** Headings at these levels start a new section; lower ones (`###`…) stay inside it. */
 const SECTION_HEADINGS = new Set(['h1', 'h2']);
@@ -42,22 +42,30 @@ const SECTION_HEADINGS = new Set(['h1', 'h2']);
 /**
  * @typedef {import('markdown-it').Token} Token
  *
+ * @typedef {Pick<import('../types.js').Config,
+ *   'addImageLinks' | 'autoUrlSections' | 'findAuthor' | 'shortenURLs' | 'useFractionSymbols' | 'useSmartQuotes'
+ * >} ParseOptions the build options that affect parsing
+ *
  * @typedef {object} ParsedRecipe
  * @property {string} title the `# heading`, as HTML (`''` if missing)
  * @property {string} author detected author credit (`''` if none, or `findAuthor` is off)
- * @property {{ style?: string, theme?: string, 'body-class'?: string }} customizations
+ * @property {Customizations} customizations
  *   from `<!-- recipe-… -->` comments
  * @property {SectionMgr} sections formatted content, by section type
+ *
+ * @typedef {{ style?: string, theme?: string, 'body-class'?: string }} Customizations
+ *   from `<!-- recipe-… -->` comments
  */
 
 /**
  * Reads `<!-- recipe-style: foo -->`-type comments.
  * @param {string} html
+ * @returns {Customizations}
  */
 export function getCustomizations(html) {
   return Object.fromEntries(
     (html.match(new RegExp(RegExes.CUSTOMIZATIONS, 'gm')) || [])
-      .map((comment) => comment.match(RegExes.CUSTOMIZATIONS).slice(1)),
+      .map((comment) => (comment.match(RegExes.CUSTOMIZATIONS) || []).slice(1)),
   );
 }
 
@@ -117,6 +125,7 @@ function rewriteLocalLinks(tokens) {
  * @returns {Array<{ heading: Token, tokens: Token[] }>}
  */
 function chunkBySection(tokens) {
+  /** @type {Array<{ heading: Token, tokens: Token[] }>} */
   const chunks = [];
   tokens.forEach((token) => {
     if (token.type === 'heading_open' && token.level === 0 && SECTION_HEADINGS.has(token.tag)) {
@@ -147,9 +156,8 @@ function demoteHeading([open, , close]) {
  *   (see `sections.unknownTypes`).
  *
  * @param {string} markdown output of `preprocessMarkdown`
- * @param {object} options build options (`addImageLinks`, `autoUrlSections`, `shortenURLs`,
- *   `useFractionSymbols`)
- * @returns {{ title: string, customizations: object, sections: SectionMgr }}
+ * @param {ParseOptions} options
+ * @returns {{ title: string, customizations: Customizations, sections: SectionMgr }}
  */
 export function splitSections(markdown, options) {
   /** @type {import('markdown-it').Env} */
@@ -158,11 +166,13 @@ export function splitSections(markdown, options) {
   addHeadingIds(tokens);
   rewriteLocalLinks(tokens);
 
+  /** @param {Token[]} chunkTokens */
   const render = (chunkTokens) => {
     const html = md.renderer.render(chunkTokens, md.options, env);
     return options.addImageLinks ? linkifyImages(html) : html;
   };
 
+  /** @type {string | undefined} */
   let title;
   /** @type {Array<{ type: string, id: string, html: string }>} in document order */
   const parts = [];
@@ -177,7 +187,7 @@ export function splitSections(markdown, options) {
     let bodyTokens = chunkTokens;
     if (isH1 && title === undefined) {
       const [, inline] = chunkTokens;
-      title = md.renderer.renderInline(inline.children, md.options, env);
+      title = md.renderer.renderInline(inline.children || [], md.options, env);
       bodyTokens = chunkTokens.slice(3);
     }
 
@@ -210,7 +220,7 @@ export function splitSections(markdown, options) {
  * Turns one markdown recipe into its parts, ready for `renderRecipe`. No I/O.
  *
  * @param {string} markdown the recipe file's contents
- * @param {object} options build options (see `config.js`)
+ * @param {ParseOptions} options
  * @returns {ParsedRecipe}
  */
 export default function parseRecipe(markdown, options) {

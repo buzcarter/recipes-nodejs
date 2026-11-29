@@ -1,6 +1,6 @@
 import { linkify, replaceFractions, shorten } from '../libs/utils.js';
 
-/* eslint-disable key-spacing */
+/* eslint-disable @stylistic/key-spacing */
 /**
  * Predefined "standard" recipe sections, some with special formatting. Each one has a placeholder
  * in the recipe template, e.g. `{{__info__}}`, filled with that section's content.
@@ -15,6 +15,7 @@ export const SectionTypes = Object.freeze({
 });
 
 /** Other heading names accepted for a section (compared against the heading's id, see `headingId`). */
+/** @type {Readonly<Record<string, string[]>>} */
 const SectionAliases = Object.freeze({
   [SectionTypes.BASED_ON]: ['credits', 'resources', 'source'],
   [SectionTypes.NOTES]:    ['tips', 'variations', 'nutritioninfo', 'nutrition', 'nutritionalfacts'],
@@ -50,7 +51,7 @@ const RegExes = Object.freeze({
   NUMERIC:          /<li>(~?[\d½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞/ .–-]+(?:(?:to|-) \d+)?(?:["gcltT]|cup|oz|ml|lb|kg|gm|tsp|Tbsp)?\.?)\s+(.*)\s*<\/li>/,
   FRACTION_SYMBOL:  /([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅐⅛⅜⅝⅞])/g,
 });
-/* eslint-enable key-spacing */
+/* eslint-enable @stylistic/key-spacing */
 
 export const NumericRegEx = RegExes.NUMERIC;
 
@@ -58,6 +59,7 @@ export const NumericRegEx = RegExes.NUMERIC;
 const definedTypes = new Set(Object.values(SectionTypes));
 
 /** `true` for one of the standard `SectionTypes`. */
+/** @param {string} sectionType */
 export const isDefinedType = (sectionType) => definedTypes.has(sectionType);
 
 /**
@@ -81,7 +83,11 @@ export function getSectionType(id) {
   return Object.keys(SectionAliases).find((type) => SectionAliases[type].includes(baseId)) || id;
 }
 
-/** Optionally trims long "based on" link text down to just the domain. */
+/**
+ * Optionally trims long "based on" link text down to just the domain.
+ * @param {string} sectionHtml
+ * @param {boolean} [shortenURLs]
+ */
 export function prettyBasedOnSection(sectionHtml, shortenURLs) {
   return shortenURLs
     ? sectionHtml.replace(RegExes.ANCHORS_SHORT, (anchor) => shorten(anchor))
@@ -91,10 +97,12 @@ export function prettyBasedOnSection(sectionHtml, shortenURLs) {
 /**
  * Marks up each ingredient: wraps a leading amount (and unit) so it can be styled apart from the
  * name, and dims anything in parentheses.
+ * @param {string} sectionHtml
+ * @param {boolean} [useFractionSymbols]
  */
 export function prettyIngredientsSection(sectionHtml, useFractionSymbols) {
   return sectionHtml.replace(RegExes.LI, (str) => str
-    .replace(RegExes.NUMERIC, (a, amount, name) => {
+    .replace(RegExes.NUMERIC, (_, /** @type {string} */ amount, /** @type {string} */ name) => {
       if (useFractionSymbols) {
         amount = replaceFractions(amount);
       }

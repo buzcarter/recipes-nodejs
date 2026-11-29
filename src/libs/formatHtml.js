@@ -14,6 +14,8 @@ const BEAUTIFY_OPTIONS = Object.freeze({
 /**
  * Extra tidying (formerly `pretty`'s "ocd" mode): drop blank lines, trim the file's ends, and put
  * a blank line before each comment.
+ * @param {string} html
+ * @returns {string}
  */
 const tidy = (html) => html
   // whitespace-only lines become empty, then runs of newlines collapse to one

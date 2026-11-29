@@ -21,6 +21,11 @@ function getSettableKeys(defaults) {
     .map(([key, value]) => [key, /** @type {'string' | 'boolean'} */ (typeof value)]));
 }
 
+/**
+ * @param {string} key setting name, for the error message
+ * @param {string} value
+ * @returns {boolean}
+ */
 function toBoolean(key, value) {
   const normalized = value.trim().toLowerCase();
   if (TRUE_VALUES.has(normalized)) {
@@ -63,7 +68,7 @@ export function parseCommandLine(args, defaults) {
   try {
     parsed = parseArgs({ args, options, strict: true, allowPositionals: true });
   } catch (err) {
-    throw new UsageError(err.message.replace(/\. To specify a positional argument.*$/s, ''));
+    throw new UsageError(String(err instanceof Error ? err.message : err).replace(/\. To specify a positional argument.*$/s, ''));
   }
 
   /** @type {Record<string, string | boolean>} */

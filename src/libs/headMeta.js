@@ -9,6 +9,7 @@ export const HeadPlaceholders = Object.freeze({
   THEME_CSS: '{{__theme__}}',
 });
 
+/** @type {Readonly<Record<string, string>>} */
 const IconTypes = Object.freeze({
   '.svg': 'image/svg+xml',
   '.png': 'image/png',

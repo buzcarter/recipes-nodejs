@@ -3,6 +3,7 @@
  * came from a recipe file, a filename, or config is put into markup.
  */
 
+/** @type {Readonly<Record<string, string>>} */
 const HtmlEntities = Object.freeze({
   '&': '&amp;',
   '<': '&lt;',
