@@ -11,8 +11,10 @@ export const KeyNames = Object.freeze({
   VIEW: 'view',
 });
 
-/** Storage keys that were renamed: old name → current name. */
-/** @type {Readonly<Record<string, string>>} */
+/**
+ * Storage keys that were renamed: old name → current name.
+ * @type {Readonly<Record<string, string>>}
+ */
 const RenamedKeys = Object.freeze({
   content: KeyNames.VIEW,
 });
@@ -47,24 +49,39 @@ export function getAppData() {
   return payload;
 }
 
+/**
+ * Saves `value` under `key`.
+ * @param {string} key
+ * @param {unknown} value anything JSON can store
+ */
 export const updateKey = (key, value) => {
   const payload = getAppData();
   payload[key] = value;
   setAppData(payload);
 };
 
+/**
+ * The value saved under `key`, or `defaultValue` when there isn't one.
+ * @template T
+ * @param {string} key
+ * @param {T} [defaultValue]
+ * @returns {T}
+ */
 export const getKey = (key, defaultValue) => {
   const payload = getAppData();
   const value = payload[key];
-  return value === undefined ? defaultValue : value;
+  return /** @type {T} */ (value === undefined ? defaultValue : value);
 };
 
 /**
  * Add `value` in first position of list named `key`. When list length
  * exceeds `maxLength` last item is discarded.
+ * @param {string} key
+ * @param {number} maxLength
+ * @param {string} value
  */
 export const updateMRUList = (key, maxLength, value) => {
-  let list = getKey(key, []);
+  let list = getKey(key, /** @type {string[]} */ ([]));
   const index = list.indexOf(value);
   if (index === 0) {
     return;

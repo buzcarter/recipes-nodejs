@@ -8,6 +8,13 @@ import renderRecipe from './recipe/renderRecipe.js';
 import { SectionTypes } from './recipe/sections.js';
 
 /**
+ * @typedef {import('./types.js').BuildOptions} BuildOptions
+ * @typedef {import('./types.js').ImageInfo} ImageInfo
+ * @typedef {import('./types.js').RecipeInfo} RecipeInfo
+ * @typedef {import('./types.js').SourceFile} SourceFile
+ */
+
+/**
  * Lists recipes whose headings weren't recognized; their content was put under "notes".
  * @param {Array<{ name: string, unknownSections: string }>} recipes
  */
@@ -35,6 +42,10 @@ function showUnknownSectionWarnings(recipes) {
 /**
  * Reads one markdown recipe, converts it, and writes the finished page to `outputPath`.
  *
+ * @param {string} recipeTemplate contents of `templates/recipe.html`
+ * @param {BuildOptions} options
+ * @param {SourceFile | { file: string, name: string }} recipeFile
+ * @param {ImageInfo[]} images
  * @returns {Promise<{ name: string, author: string, unknownSections: string }>}
  */
 async function buildRecipe(recipeTemplate, options, { file, name }, images) {
@@ -53,10 +64,10 @@ async function buildRecipe(recipeTemplate, options, { file, name }, images) {
  * are still written.
  *
  * @param {string} recipeTemplate contents of `templates/recipe.html`
- * @param {object} options build options (see `config.js`), plus `outputPath`
- * @param {Array<{ file: string, name: string }>} fileList markdown recipes
- * @param {Array<{ name: string, fileName: string }>} images available hero images
- * @returns {Promise<{ recipeInfo: Array<{ name: string, author: string }>, errors: unknown[] }>}
+ * @param {BuildOptions} options
+ * @param {Array<SourceFile | { file: string, name: string }>} fileList markdown recipes
+ * @param {ImageInfo[]} images available hero images
+ * @returns {Promise<{ recipeInfo: RecipeInfo[], errors: unknown[] }>}
  *   `recipeInfo` lists recipes with a detected author; `errors` holds per-recipe failures
  */
 export default async function buildRecipes(recipeTemplate, options, fileList, images) {

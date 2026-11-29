@@ -16,6 +16,12 @@ import { UsageError, getUsage, parseCommandLine } from './src/libs/cliArgs.js';
 
 import { ColorTypes, Colors } from './src/libs/ConsoleColors.js';
 
+/**
+ * @typedef {import('./src/types.js').Config} Config
+ * @typedef {import('./src/types.js').ImageInfo} ImageInfo
+ * @typedef {import('./src/types.js').SourceFile} SourceFile
+ */
+
 const THUMBNAIL_WIDTH = 260;
 const JPEG_QUALITY = 70;
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif'];
@@ -23,6 +29,7 @@ const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.avif'];
 /** optional, git-ignored file whose settings override `config.js` (handy for personal paths) */
 const LOCAL_CONFIG_PATH = resolve(__dirname, 'config.local.js');
 
+/** @param {Record<string, unknown>} cmdArgs */
 const showOverrideMsg = (cmdArgs) => {
   const { Reset } = ColorTypes;
   const { Orange, Cyan, Yellow, Magenta } = Colors;
@@ -33,6 +40,11 @@ const showOverrideMsg = (cmdArgs) => {
     Reset}\n`);
 };
 
+/**
+ * @param {number} recipeCount
+ * @param {number} time elapsed milliseconds
+ * @param {number} errorCount
+ */
 const showDoneMsg = (recipeCount, time, errorCount) => {
   const { Reset } = ColorTypes;
   const { Orange, Cyan, Yellow, Red } = Colors;
@@ -47,14 +59,20 @@ const showDoneMsg = (recipeCount, time, errorCount) => {
   }\n`);
 };
 
-/** Wipes and recreates the output folder tree. Callers must run `assertSafeOutputDir` first. */
+/**
+ * Wipes and recreates the output folder tree. Callers must run `assertSafeOutputDir` first.
+ * @param {string} outputPath
+ */
 async function setupOutputDir(outputPath) {
   await rm(outputPath, { recursive: true, force: true });
   await mkdir(resolve(outputPath, 'sources'), { recursive: true });
   await mkdir(resolve(outputPath, 'images/thumbnails'), { recursive: true });
 }
 
-/** Renames the copied markdown sources `*.md` → `*.txt` so browsers display them as plain text. */
+/**
+ * Renames the copied markdown sources `*.md` → `*.txt` so browsers display them as plain text.
+ * @param {string} mdDestinationPath
+ */
 async function changeExtension(mdDestinationPath) {
   const fileList = await readdir(mdDestinationPath);
   return settleAll('Renaming recipe source', fileList
@@ -68,6 +86,8 @@ async function changeExtension(mdDestinationPath) {
 /**
  * Edge doesn't support `.avif` yet, so write a `.jpg` copy of each one into the output folder.
  * `.rotate()` with no arguments applies the EXIF orientation, which sharp would otherwise drop.
+ * @param {string} imgDestinationPath
+ * @param {SourceFile[]} images
  */
 function makeLegacyJpegs(imgDestinationPath, images) {
   return settleAll('AVIF to JPEG conversion', images
@@ -85,10 +105,12 @@ const SQUARISH_MAX_RATIO = 1.25;
  * Reads each image's dimensions (honoring EXIF rotation) and adds `width`, `height`, and
  * `orientation` ('landscape' | 'portrait' | 'square') so CSS can adapt to the image's shape.
  * Images whose metadata can't be read are left as-is.
+ * @param {ImageInfo[]} images updated in place
+ * @returns {Promise<ImageInfo[]>}
  */
 async function addImageDimensions(images) {
   await settleAll('Reading image dimensions', images.map(async (img) => {
-    const { width, height, orientation: exif = 1 } = await sharp(img.file).metadata();
+    const { width = 0, height = 0, orientation: exif = 1 } = await sharp(img.file).metadata();
     // EXIF orientations 5-8 are rotated 90°, so the stored width/height are swapped
     const [w, h] = exif >= 5 ? [height, width] : [width, height];
     img.width = w;
@@ -103,7 +125,10 @@ async function addImageDimensions(images) {
   return images;
 }
 
-/** Pages link to the `.jpg` copies made by `makeLegacyJpegs` rather than the `.avif` originals. */
+/**
+ * Pages link to the `.jpg` copies made by `makeLegacyJpegs` rather than the `.avif` originals.
+ * @param {ImageInfo[]} images updated in place
+ */
 function swapJpegForAvif(images) {
   images
     .filter(({ fileName }) => extname(fileName) === '.avif')
@@ -113,7 +138,10 @@ function swapJpegForAvif(images) {
   return images;
 }
 
-/** Copies static assets, images, and recipe sources (renamed to `.txt`) into the output folder. */
+/**
+ * Copies static assets, images, and recipe sources (renamed to `.txt`) into the output folder.
+ * @param {import('./src/types.js').BuildOptions} options
+ */
 async function copyStatic({ staticPath, imagesPath, outputPath, recipesPath }) {
   const mdDestinationPath = resolve(outputPath, 'sources');
   const imgDestinationPath = resolve(outputPath, 'images');
@@ -132,6 +160,11 @@ async function copyStatic({ staticPath, imagesPath, outputPath, recipesPath }) {
   return errors;
 }
 
+/**
+ * Writes a small JPEG of each image for the index page.
+ * @param {string} outputPath
+ * @param {SourceFile[]} images
+ */
 function makeThumbnails(outputPath, images) {
   return settleAll('Thumbnail', images
     .map(({ file, name }) => sharp(file)
@@ -148,6 +181,8 @@ function makeThumbnails(outputPath, images) {
  * ```sh
  * npm run build imageDir="$HOME/documents/recipes/images" recipeDir="$HOME/documents/recipes/recipes" outputDir="$HOME/websites/recipes/html"
  * ```
+ * @param {string[]} args
+ * @returns {Partial<Config>}
  */
 function getCommandLineOverrides(args) {
   const { overrides, help } = parseCommandLine(args, configs);
@@ -161,7 +196,10 @@ function getCommandLineOverrides(args) {
   return overrides;
 }
 
-/** Loads `config.local.js` when present; returns `{}` otherwise. */
+/**
+ * Loads `config.local.js` when present; returns `{}` otherwise.
+ * @returns {Promise<Partial<Config>>}
+ */
 async function getLocalConfig() {
   if (!existsSync(LOCAL_CONFIG_PATH)) {
     return {};
@@ -172,6 +210,7 @@ async function getLocalConfig() {
 
 /**
  * Builds the whole site into `opts.outputDir`.
+ * @param {Config} opts settings: `config.js`, then `config.local.js`, then the command line
  * @returns {Promise<number>} number of failed steps (0 means a clean build)
  */
 async function main(opts) {
@@ -184,6 +223,7 @@ async function main(opts) {
 
   assertSafeOutputDir(outputPath, [__dirname, imagesPath, recipesPath]);
 
+  /** @type {import('./src/types.js').BuildOptions} */
   const options = {
     ...opts,
     imagesPath,

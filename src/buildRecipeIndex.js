@@ -6,7 +6,7 @@ import { getHeadMeta } from './libs/headMeta.js';
 import { escapeHtml, fileUrl } from './libs/html.js';
 import { fileNameToTitleCase } from './libs/utils.js';
 
-/* eslint-disable key-spacing */
+/* eslint-disable @stylistic/key-spacing */
 const Placeholders = Object.freeze({
   LETTERS_INDEX:     '{{__letters-index__}}',
   RECIPE_LIST:       '{{__recipe-list__}}',
@@ -15,6 +15,7 @@ const Placeholders = Object.freeze({
 });
 
 /** Index layouts; keep in sync with `ViewTypes` in `static/scripts/libs/viewPicker.js`. */
+/** @type {readonly string[]} */
 const IndexViews = Object.freeze(['content', 'compact-list', 'grid']);
 const DEFAULT_VIEW = 'content';
 
@@ -29,7 +30,7 @@ const Styles = Object.freeze({
 const RegExes = Object.freeze({
   END_SPACES: /^[\s\n]+|[\s\n]+$/gm,
 });
-/* eslint-enable key-spacing */
+/* eslint-enable @stylistic/key-spacing */
 
 /**
  * Alphabetical, case-insensitive, with numbers in natural order ("2 eggs" before "10 eggs").
@@ -37,7 +38,11 @@ const RegExes = Object.freeze({
  */
 const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
-/** `initialIndexView`, falling back to the default (with a warning) when it isn't a known layout. */
+/**
+ * `initialIndexView`, falling back to the default (with a warning) when it isn't a known layout.
+ * @param {string | undefined} view
+ * @returns {string}
+ */
 function getInitialView(view) {
   if (!view) {
     return DEFAULT_VIEW;
@@ -50,6 +55,19 @@ function getInitialView(view) {
   return view;
 }
 
+/**
+ * @typedef {object} IndexItem one recipe in the index
+ * @property {string} name the recipe's file name, without extension
+ * @property {import('./types.js').ImageInfo} [image] its image, for the thumbnail
+ * @property {string} author `''` if none
+ * @property {string} letter its first letter, when it's the first recipe for that letter
+ *   (gets the quick-nav anchor); otherwise `''`
+ */
+
+/**
+ * @param {IndexItem} item
+ * @returns {string} the `<li>`
+ */
 function renderItem({ name, image, author, letter }) {
   const imgPath = image ? fileUrl('images/thumbnails', `${image.name}.jpg`) : 'images/placeholder.svg';
   return `
@@ -69,16 +87,18 @@ function renderItem({ name, image, author, letter }) {
  * first letters at the top.
  *
  * @param {string} indexTemplate contents of `templates/index.html`
- * @param {object} options build options (`defaultTheme`, `favicon`, `outputPath`, `initialIndexView`)
+ * @param {Pick<import('./types.js').BuildOptions, 'defaultTheme' | 'favicon' | 'outputPath' | 'initialIndexView'>} options
  * @param {Array<{ name: string }>} fileList recipe files, in any order
- * @param {Array<{ name: string, fileName: string }>} images available recipe images
- * @param {Array<{ name: string, author: string }>} recipeInfo detected authors, by recipe name
+ * @param {import('./types.js').ImageInfo[]} images available recipe images
+ * @param {import('./types.js').RecipeInfo[]} recipeInfo detected authors, by recipe name
  */
 export default async function buildRecipeIndex(indexTemplate, { defaultTheme, favicon, outputPath, initialIndexView }, fileList, images, recipeInfo) {
   const imagesByName = new Map(images.map((image) => [image.name, image]));
   const authorsByName = new Map(recipeInfo.map(({ name, author }) => [name, author]));
 
+  /** @type {string[]} */
   const letters = [];
+  /** @type {IndexItem[]} */
   const items = [...fileList]
     .sort((a, b) => collator.compare(a.name, b.name))
     .map(({ name }) => {

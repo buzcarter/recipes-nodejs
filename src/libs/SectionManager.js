@@ -1,4 +1,15 @@
+/**
+ * Collects a recipe's HTML by section type (steps, notes, …) and fills the matching
+ * `{{__<type>__}}` placeholders in a page template.
+ */
 export class SectionMgr {
+  /**
+   * @param {object} options
+   * @param {string[] | Record<string, string>} options.definedTypes the standard section types
+   *   (an array, or an object whose values are the types)
+   * @param {string} [options.defaultType] where content under an unknown heading goes;
+   *   without one, unknown types are kept as their own sections
+   */
   constructor({ definedTypes, defaultType }) {
     if (Array.isArray(definedTypes)) {
       this.definedTypes = definedTypes;
@@ -8,12 +19,15 @@ export class SectionMgr {
     this.defaultType = defaultType || '';
   }
 
+  /** @type {string[]} */
   definedTypes = [];
 
   defaultType = '';
 
+  /** @type {Record<string, string>} section type → its HTML */
   sections = {};
 
+  /** @type {string[]} section types that weren't recognized, in order */
   unknownTypes = [];
 
   get hasWarnings() {
@@ -32,6 +46,12 @@ export class SectionMgr {
     return this.definedTypes.filter((type) => !this.sections[type]);
   }
 
+  /**
+   * Appends `sectionHTML` to its section, wrapped in a `subsection--<name>` div.
+   * @param {string} sectionType
+   * @param {string} subsectionName the heading's id (`''` uses the section type)
+   * @param {string} sectionHTML
+   */
   add(sectionType, subsectionName, sectionHTML) {
     if (this.defaultType && !this.definedTypes.includes(sectionType)) {
       this.unknownTypes.push(sectionType);
@@ -43,6 +63,10 @@ export class SectionMgr {
   /**
    * Fills each `{{__<sectionType>__}}` placeholder in `documentHTML` with its section's HTML,
    * and blanks the placeholders of defined sections that weren't used.
+   */
+  /**
+   * @param {string} documentHTML
+   * @returns {string}
    */
   replace(documentHTML) {
     Object.keys(this.sections)

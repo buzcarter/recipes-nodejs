@@ -11,7 +11,9 @@
  */
 export async function settleAll(label, promises) {
   const results = await Promise.allSettled(promises);
+  /** @type {T[]} */
   const values = [];
+  /** @type {unknown[]} */
   const errors = [];
   results.forEach((result) => {
     if (result.status === 'fulfilled') {

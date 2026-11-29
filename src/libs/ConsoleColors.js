@@ -1,6 +1,6 @@
 const HEX_ESC = '\x1b';
 
-/* eslint-disable key-spacing */
+/* eslint-disable @stylistic/key-spacing */
 export const ColorTypes = Object.freeze({
   Reset:         `${HEX_ESC}[0m`,
 });
@@ -21,4 +21,4 @@ export const Colors = Object.freeze({
   White:         `${HEX_ESC}[37m`,
   Yellow:        `${HEX_ESC}[33m`,
 });
-/* eslint-enable key-spacing */
+/* eslint-enable @stylistic/key-spacing */

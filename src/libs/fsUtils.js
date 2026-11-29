@@ -13,6 +13,13 @@ import { fileURLToPath } from 'url';
 /** directory name of project root */
 export const __dirname = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
+/**
+ * The files in `fileList` with one of `allowedExtensions` (case-sensitive, e.g. `.md`).
+ * @param {string[]} fileList file names, as `readdir` returns them
+ * @param {string} basePath folder they're in
+ * @param {string[]} allowedExtensions
+ * @returns {import('../types.js').SourceFile[]}
+ */
 export const filterByExtension = (fileList, basePath, allowedExtensions) => fileList
   .filter((fileName) => allowedExtensions.includes(extname(fileName)))
   .map((fileName) => ({
@@ -25,9 +32,14 @@ export const filterByExtension = (fileList, basePath, allowedExtensions) => file
  * macOS and Windows filesystems are usually case-insensitive, so compare paths case-insensitively
  * there. That can only make the safety check below stricter, never looser.
  */
+/** @param {string} path */
 const normalizeCase = (path) => (process.platform === 'linux' ? path : path.toLowerCase());
 
-/** true when `child` is `parent` itself or somewhere beneath it */
+/**
+ * true when `child` is `parent` itself or somewhere beneath it
+ * @param {string} parent
+ * @param {string} child
+ */
 const isSameOrInside = (parent, child) => {
   const rel = relative(normalizeCase(parent), normalizeCase(child));
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));

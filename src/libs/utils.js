@@ -36,6 +36,7 @@ const Styles = Object.freeze({
   JS_LINKED_IMG: 'js-img-link',
 });
 
+/** @type {Readonly<Record<string, string>>} */
 const FractionsHash = Object.freeze({
   '1/2': '½',
   '1/3': '⅓',
@@ -58,6 +59,8 @@ const FractionsHash = Object.freeze({
 /**
  * handy function to create links in the markdown text
  * @see https://stackoverflow.com/a/3890175/1167783
+ * @param {string} value HTML
+ * @returns {string}
  */
 export const linkify = (value) => value
   .replace(RegExes.URL_WITH_PROTOCOL, '<a href="$1">$1</a>')
@@ -67,14 +70,21 @@ export const linkify = (value) => value
 /**
  * Violating one of my goals to keep this "pure" -- all front-end
  * agnostic, but should apply a class for future me to tinker.
+ * @param {string} text HTML
+ * @returns {string}
  */
 export const linkifyImages = (text) => text
   .replace(new RegExp(RegExes.IMG_TAG, 'gm'), (imgTag) => {
-    const [, src] = imgTag.match(RegExes.IMG_TAG);
+    const [, src] = imgTag.match(RegExes.IMG_TAG) || [];
     const [, alt] = imgTag.match(RegExes.IMG_ALT_PROP) || [];
     return `<a href="${src}" target="_blank" class="${Styles.LINKED_IMG} ${Styles.JS_LINKED_IMG}" title="${alt || ''}">${imgTag}</a>`;
   });
 
+/**
+ * Finds an author credit such as "By Pat Baker" or "Adapted from: Julia Child".
+ * @param {string} text recipe markdown
+ * @returns {string} the name, or `''` when there isn't one
+ */
 export const getAuthor = (text) => {
   let [, author] = `${text}`.match(RegExes.AUTHOR) || [];
   if (!author) {
@@ -89,22 +99,25 @@ export const getAuthor = (text) => {
  * off path & protocol.
  * ex: `https://recipes.painswick.edu.uk/puddings/christmas.html`
  * is converted to just `recipes.painswick.edu.uk`
+ * @param {string} value an `<a>` element's HTML
+ * @returns {string}
  */
 export const shorten = (value) => value
-  .replace(RegExes.textReg, (match) => {
-    const [, domain] = match.match(RegExes.simpleDomain);
-    return domain;
-  });
+  .replace(RegExes.textReg, (match) => match.match(RegExes.simpleDomain)?.[1] ?? match);
 
 /**
  * Replaces plain fractions with their Unicode symbol, e.g. `1/2` → `½`. Fractions without a
  * symbol (such as `3/7`) are returned unchanged.
+ * @param {string} value
+ * @returns {string}
  */
 export const replaceFractions = (value) => value
   .replace(RegExes.FRACTIONS, (m) => FractionsHash[m] ?? m);
 
 /**
  * Replaces "straight" quotes with HTML encoded "curly" quotes. Avoids replacing quotes in HTML tags.
+ * @param {string} value
+ * @returns {string}
  */
 export const replaceQuotes = (value) => value.replace(/(?<!=)"([^"\n>]+)"(?=[\s<])/g, '&ldquo;$1&rdquo;');
 

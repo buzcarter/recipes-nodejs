@@ -2,7 +2,7 @@ import fillTemplate from '../libs/template.js';
 import { getHeadMeta } from '../libs/headMeta.js';
 import { escapeHtml, fileUrl, stripTags } from '../libs/html.js';
 
-/* eslint-disable key-spacing */
+/* eslint-disable @stylistic/key-spacing */
 /** Recipe-template placeholders not tied to a section (sections fill their own, e.g. `{{__steps__}}`) */
 const Placeholders = Object.freeze({
   BODY_CLASS:     '{{__bodyClass__}}',
@@ -18,7 +18,7 @@ const Styles = Object.freeze({
   HERO_IMG:       'hero-img',
   HERO_IMG_LINK:  'hero-img-link',
 });
-/* eslint-enable key-spacing */
+/* eslint-enable @stylistic/key-spacing */
 
 const PAGE_TITLE = /<title>.*?<\/title>/;
 
@@ -28,6 +28,8 @@ const LINK_SUB_NAME = '<name>';
 /**
  * A help link's URL: the recipe name (URL-encoded) goes in place of `<name>`, then any spaces or
  * other characters in the configured URL itself are normalized (e.g. a Yelp location).
+ * @param {string} urlTemplate
+ * @param {string} name
  */
 function getHelpUrl(urlTemplate, name) {
   const url = urlTemplate.replaceAll(LINK_SUB_NAME, () => encodeURIComponent(name));
@@ -38,6 +40,10 @@ function getHelpUrl(urlTemplate, name) {
   }
 }
 
+/**
+ * @param {Array<{ label: string, url: string }>} helpURLs
+ * @param {string} name the recipe's file name
+ */
 function getHelpSection(helpURLs, name) {
   const links = helpURLs.map(({ label, url }) => (
     `<li><a class="${Styles.HELP_LINK}" href="${escapeHtml(getHelpUrl(url, name))}" target="_blank" rel="noopener">${escapeHtml(label)}</a></li>`
@@ -75,6 +81,10 @@ const getInlineCss = (url, { width, height } = {}) => (!url
 </style>
 `);
 
+/**
+ * @param {import('./parseRecipe.js').ParsedRecipe} recipe
+ * @param {import('../types.js').ImageInfo} [image]
+ */
 function getBodyClasses({ customizations, sections }, image) {
   return [
     `heroimage--${image ? 'visible' : 'hidden'}`,
@@ -93,8 +103,8 @@ function getBodyClasses({ customizations, sections }, image) {
  * @param {import('./parseRecipe.js').ParsedRecipe} recipe output of `parseRecipe`
  * @param {object} page
  * @param {string} page.name the recipe's file name, without extension
- * @param {{ fileName: string, width?: number, height?: number, orientation?: string }} [page.image] hero image
- * @param {object} options build options (`defaultTheme`, `favicon`, `helpURLs`, `includeHelpLinks`, `titleSuffix`)
+ * @param {import('../types.js').ImageInfo} [page.image] hero image
+ * @param {Pick<import('../types.js').Config, 'defaultTheme' | 'favicon' | 'helpURLs' | 'includeHelpLinks' | 'titleSuffix'>} options
  * @returns {string} the page's HTML (not yet pretty-printed)
  */
 export default function renderRecipe(template, recipe, { name, image }, options) {
